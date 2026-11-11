@@ -37,7 +37,7 @@ class InfoDisclosureModule(TestModule):
         self._checked_paths = False
 
     def applies_to(self, input_point) -> bool:
-        return input_point.kind in (InputKind.QUERY_PARAM, InputKind.FORM_FIELD)
+        return input_point.kind in (InputKind.QUERY_PARAM, InputKind.FORM_FIELD, InputKind.API_PARAM)
 
     def run(self, input_point):
         findings = []

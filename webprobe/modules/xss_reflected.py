@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 
 from webprobe.config import XSS_MARKER_PREFIX
-from webprobe.models import Evidence, Finding, Severity
+from webprobe.models import Evidence, Finding, InputKind, Severity
 from webprobe.modules.base import TestModule, submit
 
 # Each payload pairs a context with a marker-wrapping template. If the
@@ -27,6 +27,12 @@ class ReflectedXssModule(TestModule):
     name = "xss_reflected"
     owasp_category = "A03:2021 - Injection"
 
+    def applies_to(self, input_point) -> bool:
+        # JSON API responses are rarely HTML, so a payload reflecting there
+        # wouldn't execute the way it would on an HTML page. Stick to the
+        # contexts where this check is meaningful.
+        return input_point.kind in (InputKind.QUERY_PARAM, InputKind.FORM_FIELD)
+
     def run(self, input_point):
         findings = []
         for template in _PAYLOAD_TEMPLATES:
@@ -35,6 +41,14 @@ class ReflectedXssModule(TestModule):
             try:
                 resp = submit(self.client, input_point, payload)
             except Exception:
+                continue
+
+            content_type = resp.headers.get("Content-Type", "")
+            if "html" not in content_type.lower():
+                # A byte-for-byte match inside a JSON (or other non-HTML)
+                # response doesn't execute - a browser only runs this
+                # payload if it's rendered as HTML. Avoids flagging a
+                # JSON API's honest echo of your input as exploitable XSS.
                 continue
 
             if payload in resp.text:

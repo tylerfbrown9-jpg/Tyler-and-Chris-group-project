@@ -7,3 +7,6 @@ flask>=3.0
 
 # Optional, only needed for `webprobe scan --ai`:
 # anthropic>=0.40
+
+# Optional, only needed for `webprobe scan --render-js` (JS-heavy/SPA targets):
+# playwright>=1.40  (then run: playwright install chromium)

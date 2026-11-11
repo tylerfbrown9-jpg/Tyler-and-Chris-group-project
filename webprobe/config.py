@@ -36,6 +36,7 @@ class ScanConfig:
     user_agent: str = "WebProbe/0.1 (IT359 coursework; authorized lab testing only)"
     ai_triage: bool = False
     cookies: Optional[dict] = None  # static cookies to send with every request
+    render_js: bool = False        # use headless-browser crawling for JS-heavy/SPA targets
 
     @staticmethod
     def from_file(path: str, target_override: Optional[str] = None) -> "ScanConfig":

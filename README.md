@@ -25,13 +25,15 @@ python -m webprobe scan -u http://127.0.0.1:5055/ --rate 20 -o reports
 ```
 
 Options: `-m` (pick modules), `--depth`, `--max-pages`, `--rate`, `--allow-host`,
-`-c config.yaml`, `--diff old_report.json`, `--ai`.
+`-c config.yaml`, `--diff old_report.json`, `--ai`, `--render-js` (JS-heavy/SPA targets,
+needs `pip install playwright && playwright install chromium`).
 
 ## Status
 
-Core engine, 8 test modules, report builder and tests work against the local
-fixture. Next: DVWA and Juice Shop runs, results tables, final report, video.
-See `PLAN.md`, `docs/lab_setup.md` and `docs/methodology.md`.
+Core engine, 8 test modules, a JS-rendering crawl mode for SPA targets, report
+builder and tests work against the local fixture. Next: DVWA and Juice Shop
+runs, results tables, final report, video. See `PLAN.md`, `docs/lab_setup.md`
+and `docs/methodology.md`.
 
 ## Scope and ethics
 

@@ -5,11 +5,42 @@ The scanner follows the standard testing phases at small scale.
 | Phase | In WebProbe |
 |---|---|
 | Pre-engagement and scoping | `ScopeGuard` allowlist, rules of engagement in `lab_setup.md` |
-| Reconnaissance | `Crawler` maps pages, forms, query parameters, cookies |
+| Reconnaissance | `Crawler` (or `JsCrawler` with `--render-js`) maps pages, forms, query parameters, cookies |
 | Attack surface mapping | Each entry point becomes an `InputPoint` |
 | Vulnerability analysis | One plugin per weakness class under `webprobe/modules/` |
 | Limited verification | Detection payloads only; no data extraction, no persistence beyond a marker string |
 | Reporting | JSON and HTML reports with severity, OWASP category, CWE, evidence, remediation |
+
+## JS-rendering crawl mode (`--render-js`)
+
+The default crawler (`webprobe/crawler.py`) only parses the raw HTML a server
+returns - it never runs JavaScript. Against a modern single-page app
+(React/Angular/Vue, or just a page that builds its content with `fetch()`),
+that misses almost everything: the real forms and API calls only exist
+after the browser executes the page's scripts.
+
+`webprobe/js_crawler.py` (`JsCrawler`) launches headless Chromium via
+Playwright, actually loads and runs each page, and:
+
+- parses links/forms out of the **post-render** DOM, same as the plain crawler but against the real content, and
+- listens for every XHR/`fetch()` request the page makes while loading, and turns their query parameters and JSON body fields into `InputPoint`s (a new `InputKind.API_PARAM` kind, carrying the full captured JSON body so a module can change one field and resubmit a realistic request).
+
+Session cookies from the rendered browser context are carried over into the
+plain `HttpClient` used for the actual testing phase, so an app that sets
+cookies via JS during login still gets tested as that session.
+
+Optional dependency - only needed for `--render-js`:
+```
+pip install playwright
+playwright install chromium
+```
+
+**Verified against the built-in fixture's `/spa` page** (a shell page with
+no server-rendered content at all - everything is built by an inline
+script): the plain crawler finds 0 input points there; `--render-js` finds
+the `user` query parameter of the JS-driven `/api/profile` call and catches
+the same SQL injection bug that exists on `/search`, which is otherwise
+completely invisible to the plain crawler. See `tests/test_js_crawler.py`.
 
 ## Modules
 
@@ -30,7 +61,13 @@ The scanner follows the standard testing phases at small scale.
 - **Stored XSS limited to POST.** Re-requesting a GET URL that already contains the payload always reflects it, which is not evidence of storage. The first version flagged every reflected parameter as stored, found by running the scanner on the fixture.
 - **Boolean SQLi limited to GET.** Against an append-only POST handler, response length grows on every request, so a length comparison reports injection that does not exist. Found the same way.
 - **Open redirect reads headers only.** It never follows the redirect to the canary `.invalid` host.
+- **Reflected XSS requires an HTML content-type.** A payload matching byte-for-byte inside a JSON API response doesn't execute in a browser the way it would in an HTML page. Found while testing `--render-js` against the fixture's `/api/profile` endpoint, which honestly echoes the input back as JSON - without this check that was reported as exploitable XSS, which it isn't.
 - **Overlap.** A POST form that redirects to the page showing the stored value is reported by both xss_reflected and xss_stored, because the client follows the redirect. Treat as one root cause when counting results.
+
+## Known limitations
+
+- **Stored XSS via an API with no visible re-display path.** The fixture's `/api/feedback` endpoint stores a value with the same bug as the HTML `/comment` form, but returns plain JSON instead of redirecting anywhere. `xss_stored` only re-checks the input point's own URL, its action, and wherever the submission redirected to - it has no way to know the value later shows up on `/comments` unless something points it there. A real engagement would need either a richer post-crawl pass (re-crawl everything after every POST and diff) or manual follow-up on "this POST changed something, go look where." Documented rather than worked around, since guessing at display locations risks false positives.
+- **`--render-js` crawls are slower and heavier** (a real browser per page) - use the plain crawler by default and reach for `--render-js` specifically when the target is JS-heavy (confirmed by `forms_found == 0` and no input points on pages you know have content).
 
 ## Severity rubric
 

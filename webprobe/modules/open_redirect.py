@@ -29,7 +29,8 @@ def _submit_no_redirect(client, input_point, value: str):
     """Like modules.base.submit, but never follows the redirect - we only
     need to read the Location header, not actually reach it."""
     if input_point.method == "GET":
-        parts = urlsplit(input_point.url)
+        base = input_point.action or input_point.url
+        parts = urlsplit(base)
         params = dict(parse_qsl(parts.query))
         params[input_point.name] = value
         target = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), ""))

@@ -38,6 +38,7 @@ class InputKind(Enum):
     FORM_FIELD = "form_field"
     COOKIE = "cookie"
     HEADER = "header"
+    API_PARAM = "api_param"  # a field in a JSON body captured from an XHR/fetch call
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,8 @@ class InputPoint:
     method: str = "GET"          # GET or POST, relevant for form fields
     action: Optional[str] = None  # form submission target, if different from url
     sample_value: str = ""       # original value observed, used as a baseline
+    json_body: Optional[dict] = None  # for API_PARAM: the full captured JSON body,
+                                       # so a module can copy it and override one field
 
     @property
     def origin(self) -> str:

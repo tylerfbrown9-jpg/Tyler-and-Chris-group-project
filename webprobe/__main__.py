@@ -33,6 +33,9 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--allow-host", action="append", default=[],
                        help="additional host to allow (repeatable). Default scope is localhost/127.0.0.1 only.")
     scan.add_argument("--ai", action="store_true", help="run optional AI triage on findings (needs ANTHROPIC_API_KEY)")
+    scan.add_argument("--render-js", action="store_true",
+                       help="crawl with a headless browser instead of raw HTML - needed for JS-heavy/SPA targets "
+                            "(requires: pip install playwright && playwright install chromium)")
     scan.add_argument("--diff", help="path to a previous scan's JSON report, to show what's new/fixed")
     scan.add_argument("-v", "--verbose", action="store_true", help="debug logging")
 
@@ -65,9 +68,17 @@ def _run_scan(args) -> int:
     config.rate_limit_per_sec = args.rate
     config.output_dir = args.out
     config.ai_triage = args.ai
+    config.render_js = args.render_js
 
     engine = ScanEngine(config)
-    result = engine.run()
+    try:
+        result = engine.run()
+    except Exception as exc:
+        from webprobe.js_crawler import PlaywrightUnavailable
+        if isinstance(exc, PlaywrightUnavailable):
+            print(f"\n{exc}")
+            return 1
+        raise
 
     if args.ai:
         from webprobe.ai_triage import triage_findings

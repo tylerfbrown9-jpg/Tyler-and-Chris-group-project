@@ -51,13 +51,32 @@ class ScanEngine:
 
         self._login_if_configured()
 
-        crawler = Crawler(
-            self.client,
-            start_url=self.config.target,
-            depth=self.config.depth,
-            max_pages=self.config.max_pages,
-        )
-        pages = crawler.crawl()
+        if self.config.render_js:
+            from webprobe.js_crawler import JsCrawler
+
+            js_crawler = JsCrawler(
+                scope=self.scope,
+                start_url=self.config.target,
+                depth=self.config.depth,
+                max_pages=self.config.max_pages,
+                timeout_sec=self.config.timeout_sec,
+                user_agent=self.config.user_agent,
+                cookies={**(self.config.cookies or {}), **dict(self.client.session.cookies)},
+            )
+            pages, session_cookies = js_crawler.crawl()
+            # Carry whatever cookies the rendered session ended up with
+            # (login, CSRF tokens the app set via JS, etc.) into the plain
+            # HTTP client so the testing phase below runs as that session.
+            self.client.session.cookies.update(session_cookies)
+        else:
+            crawler = Crawler(
+                self.client,
+                start_url=self.config.target,
+                depth=self.config.depth,
+                max_pages=self.config.max_pages,
+            )
+            pages = crawler.crawl()
+
         result.pages = pages
         logger.info("crawl finished: %d pages", len(pages))
 

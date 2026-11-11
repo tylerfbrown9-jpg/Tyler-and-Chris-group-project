@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, make_response, redirect, request
+from flask import Flask, jsonify, make_response, redirect, request
 
 app = Flask(__name__)
 DB_PATH = Path(__file__).parent / "test.db"
@@ -40,8 +40,73 @@ def index():
     </form>
     <a href="/go?next=/">redirect test</a>
     <a href="/set-cookie">cookie test</a>
+    <a href="/spa">single-page app</a>
     </body></html>
     """
+
+
+@app.route("/spa")
+def spa():
+    """A bare shell page: no server-rendered links, forms, or params at
+    all. Everything a visitor sees - a profile lookup and a feedback box -
+    is built by this inline script after the page loads. A crawler that
+    only reads the raw HTML response (never executes JS) sees an empty
+    page and finds nothing here; this exists to prove the headless-browser
+    crawl mode (--render-js) actually renders it and finds the real
+    attack surface underneath."""
+    return """
+    <html><body>
+    <div id="app">loading...</div>
+    <script>
+      fetch('/api/profile?user=alice')
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('app').innerHTML =
+            '<p>Profile: ' + JSON.stringify(data) + '</p>' +
+            '<form id="fb"><input name="message" id="msg"><button type="button" id="send">Send feedback</button></form>';
+          document.getElementById('send').onclick = function() {
+            fetch('/api/feedback', {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({message: document.getElementById('msg').value, rating: 5})
+            });
+          };
+        });
+    </script>
+    </body></html>
+    """
+
+
+@app.route("/api/profile")
+def api_profile():
+    """Intentionally vulnerable: same string-concatenated SQL pattern as
+    /search, but only reachable via the JS-driven fetch() call above - a
+    plain-HTML crawler never sees this endpoint exists."""
+    user = request.args.get("user", "")
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    query = f"SELECT name FROM users WHERE name = '{user}'"  # VULNERABLE ON PURPOSE
+    try:
+        cur.execute(query)
+        rows = cur.fetchall()
+    except sqlite3.OperationalError as exc:
+        conn.close()
+        # Same leaked-exception shape as /search, just as JSON instead of HTML.
+        return jsonify({"error": f"sqlite3.OperationalError: {exc}"}), 500
+    conn.close()
+    return jsonify({"user": user, "matches": [r[0] for r in rows]})
+
+
+@app.route("/api/feedback", methods=["POST"])
+def api_feedback():
+    """Intentionally vulnerable: stores the raw 'message' field (reusing
+    the same unescaped-render-on-/comments sink as /comment), reachable
+    only via the JSON fetch() call the SPA page makes - not a server
+    rendered form."""
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message", ""))
+    _COMMENTS.append(message)
+    return jsonify({"status": "received"})
 
 
 @app.route("/search")
