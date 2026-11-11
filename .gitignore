@@ -5,3 +5,4 @@ venv/
 reports/
 evidence/*.log
 .DS_Store
+tests/vuln_app/test.db
