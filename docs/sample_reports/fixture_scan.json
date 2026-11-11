@@ -1,8 +1,8 @@
 {
   "target": "http://127.0.0.1:5055/",
-  "started_at": "2026-11-11T23:20:56.444545+00:00",
-  "finished_at": "2026-11-11T23:21:04.466676+00:00",
-  "requests_made": 161,
+  "started_at": "2026-11-11T23:46:15.369944+00:00",
+  "finished_at": "2026-11-11T23:46:23.293802+00:00",
+  "requests_made": 159,
   "pages_crawled": 4,
   "severity_counts": {
     "INFO": 0,
@@ -33,7 +33,7 @@
         {
           "request_summary": "POST http://127.0.0.1:5055/comment [form_field=comment]",
           "response_summary": "payload persisted and reflected unescaped on GET http://127.0.0.1:5055/comments",
-          "payload": "<script>/*wp_xss_7890b5f2*/</script>"
+          "payload": "<script>/*wp_xss_5662b366*/</script>"
         }
       ]
     },
@@ -83,7 +83,7 @@
         {
           "request_summary": "POST http://127.0.0.1:5055/comment [form_field=comment]",
           "response_summary": "payload persisted and reflected unescaped on GET http://127.0.0.1:5055/comments",
-          "payload": "<script>/*wp_xss_762fddb9*/</script>"
+          "payload": "<script>/*wp_xss_b14ff8af*/</script>"
         }
       ]
     },
@@ -108,7 +108,7 @@
         {
           "request_summary": "POST http://127.0.0.1:5055/comment [form_field=comment]",
           "response_summary": "payload found unescaped in response (status=200)",
-          "payload": "<script>/*wp_xss_ec6d3d2c*/</script>"
+          "payload": "<script>/*wp_xss_569a1427*/</script>"
         }
       ]
     },
@@ -158,7 +158,7 @@
         {
           "request_summary": "GET http://127.0.0.1:5055/search?q=alice [query_param=q]",
           "response_summary": "payload found unescaped in response (status=200)",
-          "payload": "<script>/*wp_xss_c490598c*/</script>"
+          "payload": "<script>/*wp_xss_2e236fb7*/</script>"
         }
       ]
     },
@@ -183,7 +183,7 @@
         {
           "request_summary": "POST http://127.0.0.1:5055/comment [form_field=comment]",
           "response_summary": "payload found unescaped in response (status=200)",
-          "payload": "<script>/*wp_xss_c8663078*/</script>"
+          "payload": "<script>/*wp_xss_fc71b82e*/</script>"
         }
       ]
     },

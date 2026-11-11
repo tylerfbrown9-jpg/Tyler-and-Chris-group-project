@@ -2,1400 +2,1695 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WebProbe Scan Report — http://127.0.0.1:5055/</title>
 <style>
   :root {
-    --crit: #b91c1c; --high: #ea580c; --med: #ca8a04; --low: #2563eb; --info: #6b7280;
-    --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #e2e8f0;
+    --crit: #dc2626; --crit-bg: #3a1a1a;
+    --high: #ea580c; --high-bg: #3a2512;
+    --med:  #ca8a04; --med-bg:  #332b0f;
+    --low:  #2563eb; --low-bg:  #16213f;
+    --info: #64748b; --info-bg: #262c36;
+
+    --navy: #0f1b2d;        /* header / banner */
+    --navy-2: #16243a;      /* slightly lighter navy, for nested panels */
+    --page-bg: #eef1f6;     /* overall page background, not stark white */
+    --card: #ffffff;
+    --text: #1a2332;
+    --muted: #5b6b82;
+    --border: #d7dee8;
   }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 2rem; }
-  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
-  .meta { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
-  .summary { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
-  .pill { padding: 0.75rem 1.25rem; border-radius: 0.5rem; color: white; font-weight: 600; min-width: 90px; text-align: center; }
-  .pill small { display: block; font-weight: 400; opacity: 0.85; font-size: 0.75rem; }
-  .CRITICAL { background: var(--crit); }
-  .HIGH { background: var(--high); }
-  .MEDIUM { background: var(--med); }
-  .LOW { background: var(--low); }
-  .INFO { background: var(--info); }
-  .finding { background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--info); border-radius: 0.5rem; padding: 1.25rem; margin-bottom: 1rem; }
-  .finding.CRITICAL { border-left-color: var(--crit); }
-  .finding.HIGH { border-left-color: var(--high); }
-  .finding.MEDIUM { border-left-color: var(--med); }
-  .finding.LOW { border-left-color: var(--low); }
-  .finding-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 0.25rem; }
-  .badge { display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 1rem; background: var(--border); margin-right: 0.4rem; }
-  .finding-section { margin-top: 0.6rem; }
-  .finding-section h4 { margin: 0 0 0.2rem 0; font-size: 0.8rem; text-transform: uppercase; color: #64748b; }
-  pre { background: #0f172a; color: #e2e8f0; padding: 0.6rem; border-radius: 0.4rem; overflow-x: auto; font-size: 0.8rem; }
-  .no-findings { color: #15803d; font-weight: 600; }
+  body {
+    font-family: "Segoe UI", -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--page-bg); color: var(--text); margin: 0; padding: 0;
+    line-height: 1.5; font-size: 14.5px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+
+  /* ---- Banner ---- */
+  .banner {
+    background: var(--navy); color: #e8edf5; padding: 1.75rem 1.25rem 1.6rem;
+  }
+  .banner-inner { max-width: 920px; margin: 0 auto; }
+  .banner h1 { font-size: 1.35rem; margin: 0 0 0.3rem; font-weight: 600; letter-spacing: 0.01em; }
+  .banner .target { font-family: ui-monospace, Consolas, monospace; color: #9fb3cf; font-size: 0.88rem; word-break: break-all; }
+  .banner .meta-line { color: #7c8ba6; font-size: 0.78rem; margin-top: 0.6rem; }
+
+  /* ---- Severity strip ---- */
+  .counts {
+    display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1.6rem 0 1.4rem;
+  }
+  .count-card {
+    flex: 1 1 100px; min-width: 95px; border-radius: 0.5rem; padding: 0.8rem 0.9rem;
+    text-align: center; background: var(--navy-2); border: 1px solid #263450;
+  }
+  .count-card .n { font-size: 1.5rem; font-weight: 700; display: block; line-height: 1.1; color: #fff; }
+  .count-card .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8ea0bd; }
+  .count-card.CRITICAL .n { color: #f87171; }
+  .count-card.HIGH .n     { color: #fb923c; }
+  .count-card.MEDIUM .n   { color: #facc15; }
+  .count-card.LOW .n      { color: #60a5fa; }
+
+  /* ---- Summary ---- */
+  .summary-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 0.5rem;
+    padding: 1.1rem 1.35rem; margin: 0 0 1.6rem; font-size: 0.98rem;
+    box-shadow: 0 1px 2px rgba(15,27,45,0.06);
+  }
+  .summary-box strong { color: var(--text); }
+
+  .section-heading {
+    display: flex; align-items: center; gap: 0.55rem;
+    margin: 1.6rem 0 0.6rem; font-size: 0.9rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+  }
+  .section-heading .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
+  .dot.CRITICAL { background: var(--crit); } .dot.HIGH { background: var(--high); }
+  .dot.MEDIUM   { background: var(--med); }  .dot.LOW  { background: var(--low); }
+  .dot.INFO     { background: var(--info); }
+
+  details.finding {
+    background: var(--card); border: 1px solid var(--border); border-left-width: 4px;
+    border-radius: 0.4rem; margin-bottom: 0.5rem; overflow: hidden;
+  }
+  details.finding[open] { box-shadow: 0 1px 4px rgba(15,27,45,0.08); }
+  details.finding.CRITICAL { border-left-color: var(--crit); }
+  details.finding.HIGH     { border-left-color: var(--high); }
+  details.finding.MEDIUM   { border-left-color: var(--med); }
+  details.finding.LOW      { border-left-color: var(--low); }
+  details.finding.INFO     { border-left-color: var(--info); }
+
+  summary.finding-summary {
+    cursor: pointer; list-style: none; padding: 0.7rem 1rem;
+    display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;
+  }
+  summary.finding-summary::-webkit-details-marker { display: none; }
+  summary.finding-summary::before {
+    content: "▸"; display: inline-block; transition: transform 0.15s; color: var(--muted); flex: none; font-size: 0.8rem;
+  }
+  details[open] summary.finding-summary::before { transform: rotate(90deg); }
+  .f-title { font-weight: 600; flex: 1 1 auto; min-width: 200px; font-size: 0.93rem; }
+  .f-where {
+    color: var(--muted); font-size: 0.78rem; font-family: ui-monospace, Consolas, monospace;
+    width: 100%; padding-left: 1.2rem; opacity: 0.9;
+  }
+
+  .tag { font-size: 0.65rem; padding: 0.12rem 0.5rem; border-radius: 1rem; font-weight: 600; white-space: nowrap; }
+  .tag.CRITICAL { background: var(--crit-bg); color: #f87171; }
+  .tag.HIGH     { background: var(--high-bg); color: #fb923c; }
+  .tag.MEDIUM   { background: var(--med-bg); color: #facc15; }
+  .tag.LOW      { background: var(--low-bg); color: #60a5fa; }
+  .tag.INFO     { background: var(--info-bg); color: #cbd5e1; }
+  .tag.muted    { background: #eef1f6; color: var(--muted); border: 1px solid var(--border); }
+
+  .finding-body { padding: 0 1rem 1rem; border-top: 1px solid var(--border); background: #fbfcfe; }
+  .f-block { margin-top: 0.8rem; }
+  .f-block h4 { margin: 0 0 0.25rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .f-block p { margin: 0; }
+  .remediation { background: #eafaf0; border: 1px solid #b9e8c9; border-radius: 0.4rem; padding: 0.65rem 0.85rem; }
+  .remediation h4 { color: #0d7a43; }
+  pre {
+    background: var(--navy); color: #d7e2f0; padding: 0.6rem 0.75rem; border-radius: 0.35rem;
+    overflow-x: auto; font-size: 0.76rem; margin: 0.3rem 0 0; white-space: pre-wrap; word-break: break-word;
+    border: 1px solid #263450;
+  }
+
+  .no-findings {
+    background: #eafaf0; border: 1px solid #b9e8c9; color: #0d7a43; font-weight: 600;
+    padding: 0.9rem 1.1rem; border-radius: 0.5rem;
+  }
+
+  footer { margin-top: 2rem; color: var(--muted); font-size: 0.76rem; border-top: 1px solid var(--border); padding-top: 0.9rem; }
+
+  @media print {
+    .banner { background: var(--navy) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    details.finding { break-inside: avoid; }
+    summary.finding-summary::before { display: none; }
+  }
 </style>
 </head>
 <body>
-  <h1>WebProbe Scan Report</h1>
-  <div class="meta">
-    Target: http://127.0.0.1:5055/ &middot; Started: 2026-11-11T23:20:56.444545+00:00 &middot; Finished: 2026-11-11T23:21:04.466676+00:00
-    &middot; 4 pages crawled &middot; 161 requests made
+
+  <div class="banner">
+    <div class="banner-inner">
+      <h1>Web Vulnerability Scan Report</h1>
+      <div class="target">http://127.0.0.1:5055/</div>
+      <div class="meta-line">
+        Scanned 2026-11-11T23:46:15.369944+00:00 → 2026-11-11T23:46:23.293802+00:00 &nbsp;·&nbsp;
+        4 pages crawled &nbsp;·&nbsp;
+        159 requests made
+      </div>
+    </div>
   </div>
 
-  <div class="summary">
-    
-    <div class="pill CRITICAL">3<small>CRITICAL</small></div>
-    
-    <div class="pill HIGH">4<small>HIGH</small></div>
-    
-    <div class="pill MEDIUM">11<small>MEDIUM</small></div>
-    
-    <div class="pill LOW">18<small>LOW</small></div>
-    
-    <div class="pill INFO">0<small>INFO</small></div>
-    
-  </div>
+  <div class="wrap">
 
-  
-
-  
-  <div class="finding CRITICAL">
-    <div class="finding-title">Stored XSS via 'comment'</div>
-    <span class="badge">CRITICAL</span>
-    <span class="badge">A03:2021 - Injection</span>
-    <span class="badge">xss_stored</span>
-    <span class="badge">CWE-79</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>A payload submitted through 'comment' was stored server-side and reappeared unescaped on a later, independent request to http://127.0.0.1:5055/comments. Any other user who views that page would execute the injected script.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
+    <div class="counts">
       
-      <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
-payload: <script>/*wp_xss_7890b5f2*/</script>
+      <div class="count-card CRITICAL">
+        <span class="n">3</span>
+        <span class="lbl">CRITICAL</span>
+      </div>
+      
+      <div class="count-card HIGH">
+        <span class="n">4</span>
+        <span class="lbl">HIGH</span>
+      </div>
+      
+      <div class="count-card MEDIUM">
+        <span class="n">11</span>
+        <span class="lbl">MEDIUM</span>
+      </div>
+      
+      <div class="count-card LOW">
+        <span class="n">18</span>
+        <span class="lbl">LOW</span>
+      </div>
+      
+      <div class="count-card INFO">
+        <span class="n">0</span>
+        <span class="lbl">INFO</span>
+      </div>
+      
+    </div>
+
+    
+    
+    
+
+    <div class="summary-box">
+      
+        This scan found <strong>36 issues</strong> across
+        4 pages.
+        
+          <strong>7</strong> of them (3 critical, 4 high) should
+          be treated as priority fixes before this application is exposed further.
+        
+        Click any finding below to expand its details, evidence, and recommended fix.
+      
+    </div>
+
+    
+
+    
+      
+      
+      <div class="section-heading">
+        <span class="dot CRITICAL"></span>
+        Critical (3)
+      </div>
+
+      
+      <details class="finding CRITICAL" open>
+        <summary class="finding-summary">
+          <span class="f-title">Stored XSS via 'comment'</span>
+          <span class="tag muted">A03:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>A payload submitted through 'comment' was stored server-side and reappeared unescaped on a later, independent request to http://127.0.0.1:5055/comments. Any other user who views that page would execute the injected script.</p>
+          </div>
+
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
+payload: <script>/*wp_xss_5662b366*/</script>
 payload persisted and reflected unescaped on GET http://127.0.0.1:5055/comments</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Encode user-supplied content at render time (not just at submission time), using a templating engine with autoescaping. Consider sanitizing stored HTML with an allowlist-based library if rich text must be preserved.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-79 &nbsp;·&nbsp; A03:2021 - Injection</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding CRITICAL" open>
+        <summary class="finding-summary">
+          <span class="f-title">SQL injection (error-based) in 'q'</span>
+          <span class="tag muted">A03:2021</span>
+          <span class="tag muted">firm</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: q]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The 'q' parameter appears to be concatenated directly into a SQL query (error-based detection). database error signature matched: /sqlite3\.OperationalError/.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Encode user-supplied content at render time (not just at submission time), using a templating engine with autoescaping. Consider sanitizing stored HTML with an allowlist-based library if rich text must be preserved.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding CRITICAL">
-    <div class="finding-title">SQL injection (error-based) in 'q'</div>
-    <span class="badge">CRITICAL</span>
-    <span class="badge">A03:2021 - Injection</span>
-    <span class="badge">sqli</span>
-    <span class="badge">CWE-89</span>
-    <span class="badge">confidence: firm</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = q]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The 'q' parameter appears to be concatenated directly into a SQL query (error-based detection). database error signature matched: /sqlite3\.OperationalError/.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice [query_param=q]
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice [query_param=q]
 payload: '
 database error signature matched: /sqlite3\.OperationalError/</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Use parameterized queries / prepared statements for all database access - never build SQL by string concatenation with user input. Apply least-privilege database accounts as defense in depth.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-89 &nbsp;·&nbsp; A03:2021 - Injection</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding CRITICAL" open>
+        <summary class="finding-summary">
+          <span class="f-title">Stored XSS via 'comment'</span>
+          <span class="tag muted">A03:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>A payload submitted through 'comment' was stored server-side and reappeared unescaped on a later, independent request to http://127.0.0.1:5055/comments. Any other user who views that page would execute the injected script.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Use parameterized queries / prepared statements for all database access - never build SQL by string concatenation with user input. Apply least-privilege database accounts as defense in depth.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding CRITICAL">
-    <div class="finding-title">Stored XSS via 'comment'</div>
-    <span class="badge">CRITICAL</span>
-    <span class="badge">A03:2021 - Injection</span>
-    <span class="badge">xss_stored</span>
-    <span class="badge">CWE-79</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>A payload submitted through 'comment' was stored server-side and reappeared unescaped on a later, independent request to http://127.0.0.1:5055/comments. Any other user who views that page would execute the injected script.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
-payload: <script>/*wp_xss_762fddb9*/</script>
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
+payload: <script>/*wp_xss_b14ff8af*/</script>
 payload persisted and reflected unescaped on GET http://127.0.0.1:5055/comments</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Encode user-supplied content at render time (not just at submission time), using a templating engine with autoescaping. Consider sanitizing stored HTML with an allowlist-based library if rich text must be preserved.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-79 &nbsp;·&nbsp; A03:2021 - Injection</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
-
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Encode user-supplied content at render time (not just at submission time), using a templating engine with autoescaping. Consider sanitizing stored HTML with an allowlist-based library if rich text must be preserved.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding HIGH">
-    <div class="finding-title">Reflected XSS in 'comment'</div>
-    <span class="badge">HIGH</span>
-    <span class="badge">A03:2021 - Injection</span>
-    <span class="badge">xss_reflected</span>
-    <span class="badge">CWE-79</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The payload submitted through 'comment' was reflected back verbatim and unescaped, meaning injected HTML/JavaScript would execute in a victim's browser.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
       
-      <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
-payload: <script>/*wp_xss_ec6d3d2c*/</script>
+    
+      
+      
+      <div class="section-heading">
+        <span class="dot HIGH"></span>
+        High (4)
+      </div>
+
+      
+      <details class="finding HIGH" open>
+        <summary class="finding-summary">
+          <span class="f-title">Reflected XSS in 'comment'</span>
+          <span class="tag muted">A03:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The payload submitted through 'comment' was reflected back verbatim and unescaped, meaning injected HTML/JavaScript would execute in a victim's browser.</p>
+          </div>
+
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
+payload: <script>/*wp_xss_569a1427*/</script>
 payload found unescaped in response (status=200)</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Context-appropriately encode all user-supplied output (HTML-entity encode for HTML body context, attribute encoding for attribute context, JS-string encoding for script context). Prefer a templating engine with autoescaping enabled, and add a Content-Security-Policy as defense in depth.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-79 &nbsp;·&nbsp; A03:2021 - Injection</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding HIGH" open>
+        <summary class="finding-summary">
+          <span class="f-title">Possible CSRF: no anti-CSRF token on form at http://127.0.0.1:5055/comment</span>
+          <span class="tag muted">A01:2021</span>
+          <span class="tag muted">tentative</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The state-changing form submitting to http://127.0.0.1:5055/comment has no field that looks like a CSRF token, and no session cookie carries a SameSite=Strict/Lax attribute. A malicious site could submit this form on a logged-in victim's behalf.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Context-appropriately encode all user-supplied output (HTML-entity encode for HTML body context, attribute encoding for attribute context, JS-string encoding for script context). Prefer a templating engine with autoescaping enabled, and add a Content-Security-Policy as defense in depth.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding HIGH">
-    <div class="finding-title">Possible CSRF: no anti-CSRF token on form at http://127.0.0.1:5055/comment</div>
-    <span class="badge">HIGH</span>
-    <span class="badge">A01:2021 - Broken Access Control</span>
-    <span class="badge">csrf</span>
-    <span class="badge">CWE-352</span>
-    <span class="badge">confidence: tentative</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The state-changing form submitting to http://127.0.0.1:5055/comment has no field that looks like a CSRF token, and no session cookie carries a SameSite=Strict/Lax attribute. A malicious site could submit this form on a logged-in victim's behalf.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
 no csrf/token/nonce field found in form HTML; no SameSite cookie</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Add a per-session (or per-request) anti-CSRF token to every state-changing form and verify it server-side, and/or set SameSite=Lax or Strict on the session cookie.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-352 &nbsp;·&nbsp; A01:2021 - Broken Access Control</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding HIGH" open>
+        <summary class="finding-summary">
+          <span class="f-title">Reflected XSS in 'q'</span>
+          <span class="tag muted">A03:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: q]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The payload submitted through 'q' was reflected back verbatim and unescaped, meaning injected HTML/JavaScript would execute in a victim's browser.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Add a per-session (or per-request) anti-CSRF token to every state-changing form and verify it server-side, and/or set SameSite=Lax or Strict on the session cookie.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding HIGH">
-    <div class="finding-title">Reflected XSS in 'q'</div>
-    <span class="badge">HIGH</span>
-    <span class="badge">A03:2021 - Injection</span>
-    <span class="badge">xss_reflected</span>
-    <span class="badge">CWE-79</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = q]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The payload submitted through 'q' was reflected back verbatim and unescaped, meaning injected HTML/JavaScript would execute in a victim's browser.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice [query_param=q]
-payload: <script>/*wp_xss_c490598c*/</script>
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice [query_param=q]
+payload: <script>/*wp_xss_2e236fb7*/</script>
 payload found unescaped in response (status=200)</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Context-appropriately encode all user-supplied output (HTML-entity encode for HTML body context, attribute encoding for attribute context, JS-string encoding for script context). Prefer a templating engine with autoescaping enabled, and add a Content-Security-Policy as defense in depth.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-79 &nbsp;·&nbsp; A03:2021 - Injection</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding HIGH" open>
+        <summary class="finding-summary">
+          <span class="f-title">Reflected XSS in 'comment'</span>
+          <span class="tag muted">A03:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The payload submitted through 'comment' was reflected back verbatim and unescaped, meaning injected HTML/JavaScript would execute in a victim's browser.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Context-appropriately encode all user-supplied output (HTML-entity encode for HTML body context, attribute encoding for attribute context, JS-string encoding for script context). Prefer a templating engine with autoescaping enabled, and add a Content-Security-Policy as defense in depth.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding HIGH">
-    <div class="finding-title">Reflected XSS in 'comment'</div>
-    <span class="badge">HIGH</span>
-    <span class="badge">A03:2021 - Injection</span>
-    <span class="badge">xss_reflected</span>
-    <span class="badge">CWE-79</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The payload submitted through 'comment' was reflected back verbatim and unescaped, meaning injected HTML/JavaScript would execute in a victim's browser.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
-payload: <script>/*wp_xss_c8663078*/</script>
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>POST http://127.0.0.1:5055/comment [form_field=comment]
+payload: <script>/*wp_xss_fc71b82e*/</script>
 payload found unescaped in response (status=200)</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Context-appropriately encode all user-supplied output (HTML-entity encode for HTML body context, attribute encoding for attribute context, JS-string encoding for script context). Prefer a templating engine with autoescaping enabled, and add a Content-Security-Policy as defense in depth.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-79 &nbsp;·&nbsp; A03:2021 - Injection</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
-
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Context-appropriately encode all user-supplied output (HTML-entity encode for HTML body context, attribute encoding for attribute context, JS-string encoding for script context). Prefer a templating engine with autoescaping enabled, and add a Content-Security-Policy as defense in depth.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing Content-Security-Policy header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/ did not include a 'Content-Security-Policy' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
       
-      <pre>GET http://127.0.0.1:5055/
+    
+      
+      
+      <div class="section-heading">
+        <span class="dot MEDIUM"></span>
+        Medium (11)
+      </div>
+
+      
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Content-Security-Policy header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/ did not include a 'Content-Security-Policy' header.</p>
+          </div>
+
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 status=200, headers missing Content-Security-Policy</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Frame-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/ did not include a 'X-Frame-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing X-Frame-Options header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/ did not include a 'X-Frame-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 status=200, headers missing X-Frame-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Verbose error output triggered via 'q'</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">firm</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: q]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>An unusual value in this input point triggered a stack trace or interpreter error message in the response, revealing internal implementation details.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Verbose error output triggered via 'q'</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-209</span>
-    <span class="badge">confidence: firm</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = q]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>An unusual value in this input point triggered a stack trace or interpreter error message in the response, revealing internal implementation details.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice [query_param=q]
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice [query_param=q]
 payload: wp_probe_'"_%s_<>
 matched pattern /\b\w+(?:\.\w+)*(?:Error|Exception):/</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Disable debug/verbose error output in production and return generic error pages; log full details server-side only.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-209 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Content-Security-Policy header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/search?q=alice did not include a 'Content-Security-Policy' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Disable debug/verbose error output in production and return generic error pages; log full details server-side only.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing Content-Security-Policy header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/search?q=alice did not include a 'Content-Security-Policy' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice
 status=200, headers missing Content-Security-Policy</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Frame-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/search?q=alice did not include a 'X-Frame-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing X-Frame-Options header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/search?q=alice did not include a 'X-Frame-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice
 status=200, headers missing X-Frame-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Open redirect via 'next'</span>
+          <span class="tag muted">A01:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: next]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>Setting 'next' to an attacker-controlled URL caused the application to respond with a 302 redirect pointing there, without validation. This can be used in phishing (a link to the trusted domain that silently forwards to an attacker site).</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Open redirect via 'next'</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A01:2021 - Broken Access Control</span>
-    <span class="badge">open_redirect</span>
-    <span class="badge">CWE-601</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = next]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>Setting 'next' to an attacker-controlled URL caused the application to respond with a 302 redirect pointing there, without validation. This can be used in phishing (a link to the trusted domain that silently forwards to an attacker site).</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/ [query_param=next]
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/ [query_param=next]
 payload: https://webprobe-redirect-canary.invalid/
 302 Location: https://webprobe-redirect-canary.invalid/</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Validate redirect targets against an allowlist of known-safe paths/domains, or use indirect references (e.g. a lookup key) instead of accepting a raw URL.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-601 &nbsp;·&nbsp; A01:2021 - Broken Access Control</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Content-Security-Policy header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/go?next=/ did not include a 'Content-Security-Policy' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Validate redirect targets against an allowlist of known-safe paths/domains, or use indirect references (e.g. a lookup key) instead of accepting a raw URL.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing Content-Security-Policy header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/go?next=/ did not include a 'Content-Security-Policy' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 status=200, headers missing Content-Security-Policy</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Frame-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/go?next=/ did not include a 'X-Frame-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing X-Frame-Options header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/go?next=/ did not include a 'X-Frame-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 status=200, headers missing X-Frame-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Cookie 'session' missing HttpOnly, Secure, SameSite</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/set-cookie
+            [cookie: session]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The cookie 'session' was set without: HttpOnly, Secure, SameSite. A session cookie missing HttpOnly can be read by injected JavaScript; missing SameSite weakens CSRF defenses; missing Secure allows transmission over plain HTTP.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Cookie 'session' missing HttpOnly, Secure, SameSite</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">cookies</span>
-    <span class="badge">CWE-1004</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/set-cookie
-        [cookie = session]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The cookie 'session' was set without: HttpOnly, Secure, SameSite. A session cookie missing HttpOnly can be read by injected JavaScript; missing SameSite weakens CSRF defenses; missing Secure allows transmission over plain HTTP.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/set-cookie
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/set-cookie
 session=abc123; Path=/</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set the HttpOnly, Secure, SameSite attribute(s) on this cookie (e.g. Set-Cookie: name=value; HttpOnly; Secure; SameSite=Lax).</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-1004 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Content-Security-Policy header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/set-cookie
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/set-cookie did not include a 'Content-Security-Policy' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set the HttpOnly, Secure, SameSite attribute(s) on this cookie (e.g. Set-Cookie: name=value; HttpOnly; Secure; SameSite=Lax).</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing Content-Security-Policy header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/set-cookie
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/set-cookie did not include a 'Content-Security-Policy' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/set-cookie
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/set-cookie
 status=200, headers missing Content-Security-Policy</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding MEDIUM" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Frame-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/set-cookie
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/set-cookie did not include a 'X-Frame-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding MEDIUM">
-    <div class="finding-title">Missing X-Frame-Options header</div>
-    <span class="badge">MEDIUM</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/set-cookie
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/set-cookie did not include a 'X-Frame-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/set-cookie
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/set-cookie
 status=200, headers missing X-Frame-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
-
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search
-        [form_field = q]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
       
-      <pre>GET http://127.0.0.1:5055/
+    
+      
+      
+      <div class="section-heading">
+        <span class="dot LOW"></span>
+        Low (18)
+      </div>
+
+      
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search
+            [form_field: q]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
+
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Content-Type-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/ did not include a 'X-Content-Type-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing X-Content-Type-Options header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/ did not include a 'X-Content-Type-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 status=200, headers missing X-Content-Type-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Strict-Transport-Security header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/ did not include a 'Strict-Transport-Security' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing Strict-Transport-Security header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/ did not include a 'Strict-Transport-Security' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 status=200, headers missing Strict-Transport-Security</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: q]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = q]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Content-Type-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/search?q=alice did not include a 'X-Content-Type-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing X-Content-Type-Options header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/search?q=alice did not include a 'X-Content-Type-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice
 status=200, headers missing X-Content-Type-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Strict-Transport-Security header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/search?q=alice did not include a 'Strict-Transport-Security' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing Strict-Transport-Security header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/search?q=alice did not include a 'Strict-Transport-Security' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice
 status=200, headers missing Strict-Transport-Security</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search?q=alice
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search?q=alice
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/search?q=alice
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/search?q=alice
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: next]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = next]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/search
+            [form_field: q]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/search
-        [form_field = q]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">POST http://127.0.0.1:5055/comment
+            [form_field: comment]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>POST http://127.0.0.1:5055/comment
-        [form_field = comment]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Content-Type-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/go?next=/ did not include a 'X-Content-Type-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing X-Content-Type-Options header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/go?next=/ did not include a 'X-Content-Type-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 status=200, headers missing X-Content-Type-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Strict-Transport-Security header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/go?next=/ did not include a 'Strict-Transport-Security' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing Strict-Transport-Security header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/go?next=/ did not include a 'Strict-Transport-Security' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 status=200, headers missing Strict-Transport-Security</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/go?next=/
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/go?next=/
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/go?next=/
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/go?next=/
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing X-Content-Type-Options header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/set-cookie
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/set-cookie did not include a 'X-Content-Type-Options' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing X-Content-Type-Options header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/set-cookie
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/set-cookie did not include a 'X-Content-Type-Options' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/set-cookie
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/set-cookie
 status=200, headers missing X-Content-Type-Options</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Missing Strict-Transport-Security header</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/set-cookie
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response for http://127.0.0.1:5055/set-cookie did not include a 'Strict-Transport-Security' header.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Missing Strict-Transport-Security header</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">headers</span>
-    <span class="badge">CWE-16</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/set-cookie
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response for http://127.0.0.1:5055/set-cookie did not include a 'Strict-Transport-Security' header.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/set-cookie
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/set-cookie
 status=200, headers missing Strict-Transport-Security</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-16 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
-    
+      <details class="finding LOW" >
+        <summary class="finding-summary">
+          <span class="f-title">Server banner discloses software version</span>
+          <span class="tag muted">A05:2021</span>
+          <span class="tag muted">confirmed</span>
+          <span class="f-where">GET http://127.0.0.1:5055/set-cookie
+            [query_param: __page__]</span>
+        </summary>
+        <div class="finding-body">
+          <div class="f-block">
+            <h4>What this means</h4>
+            <p>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</p>
+          </div>
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.</div>
-    </div>
-
-    
-  </div>
-  
-  <div class="finding LOW">
-    <div class="finding-title">Server banner discloses software version</div>
-    <span class="badge">LOW</span>
-    <span class="badge">A05:2021 - Security Misconfiguration</span>
-    <span class="badge">info_disclosure</span>
-    <span class="badge">CWE-200</span>
-    <span class="badge">confidence: confirmed</span>
-
-    <div class="finding-section">
-      <h4>Location</h4>
-      <div>GET http://127.0.0.1:5055/set-cookie
-        [query_param = __page__]</div>
-    </div>
-
-    <div class="finding-section">
-      <h4>Description</h4>
-      <div>The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.</div>
-    </div>
-
-    
-    <div class="finding-section">
-      <h4>Evidence</h4>
-      
-      <pre>GET http://127.0.0.1:5055/set-cookie
+          
+          <div class="f-block">
+            <h4>Evidence</h4>
+            
+            <pre>GET http://127.0.0.1:5055/set-cookie
 Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''</pre>
+            
+          </div>
+          
+
+          <div class="f-block remediation">
+            <h4>How to fix it</h4>
+            <p>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</p>
+          </div>
+
+          
+
+          
+          <div class="f-block">
+            <h4>Reference</h4>
+            <p>CWE-200 &nbsp;·&nbsp; A05:2021 - Security Misconfiguration</p>
+          </div>
+          
+        </div>
+      </details>
       
-    </div>
+      
+    
+      
+      
     
 
-    <div class="finding-section">
-      <h4>Remediation</h4>
-      <div>Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.</div>
-    </div>
+    <footer>
+      Generated by WebProbe. Findings from automated modules may include false positives — verify
+      before acting, especially anything marked "tentative" confidence.
+    </footer>
 
-    
   </div>
-  
 </body>
 </html>
