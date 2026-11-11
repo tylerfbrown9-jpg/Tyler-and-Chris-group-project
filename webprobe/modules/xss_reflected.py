@@ -1,0 +1,71 @@
+"""Reflected cross-site scripting detection.
+
+Approach: inject a unique marker wrapped in a few common XSS contexts, then
+check whether the marker comes back unescaped in the response in a way that
+would execute (not just appear as harmless escaped text).
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from webprobe.config import XSS_MARKER_PREFIX
+from webprobe.models import Evidence, Finding, Severity
+from webprobe.modules.base import TestModule, submit
+
+# Each payload pairs a context with a marker-wrapping template. If the
+# payload appears byte-for-byte in the response, the marker reflected into a
+# place that would actually execute, not just into escaped text.
+_PAYLOAD_TEMPLATES = [
+    "<script>/*{marker}*/</script>",
+    "\"><svg/onload=alert('{marker}')>",
+    "'><img src=x onerror=alert('{marker}')>",
+]
+
+
+class ReflectedXssModule(TestModule):
+    name = "xss_reflected"
+    owasp_category = "A03:2021 - Injection"
+
+    def run(self, input_point):
+        findings = []
+        for template in _PAYLOAD_TEMPLATES:
+            marker = f"{XSS_MARKER_PREFIX}{uuid.uuid4().hex[:8]}"
+            payload = template.format(marker=marker)
+            try:
+                resp = submit(self.client, input_point, payload)
+            except Exception:
+                continue
+
+            if payload in resp.text:
+                findings.append(
+                    Finding(
+                        module=self.name,
+                        title=f"Reflected XSS in '{input_point.name}'",
+                        severity=Severity.HIGH,
+                        input_point=input_point,
+                        owasp_category=self.owasp_category,
+                        description=(
+                            f"The payload submitted through '{input_point.name}' was "
+                            "reflected back verbatim and unescaped, meaning injected "
+                            "HTML/JavaScript would execute in a victim's browser."
+                        ),
+                        remediation=(
+                            "Context-appropriately encode all user-supplied output "
+                            "(HTML-entity encode for HTML body context, attribute "
+                            "encoding for attribute context, JS-string encoding for "
+                            "script context). Prefer a templating engine with "
+                            "autoescaping enabled, and add a Content-Security-Policy "
+                            "as defense in depth."
+                        ),
+                        evidence=[Evidence(
+                            request_summary=input_point.label(),
+                            response_summary=f"payload found unescaped in response (status={resp.status_code})",
+                            payload=payload,
+                        )],
+                        confidence="confirmed",
+                        cwe="CWE-79",
+                    )
+                )
+                break  # one confirmed context is enough; don't spam more findings
+        return findings

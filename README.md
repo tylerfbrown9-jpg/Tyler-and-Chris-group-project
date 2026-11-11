@@ -15,9 +15,23 @@ we wrote ourselves).
 See [`PLAN.md`](./PLAN.md) for the full phased project plan, repo layout,
 division of work, and milestones.
 
+## Quick start
+
+```bash
+pip install -r requirements.txt
+python -m pytest
+python -m tests.vuln_app.app          # local test fixture on 127.0.0.1:5055
+python -m webprobe scan -u http://127.0.0.1:5055/ --rate 20 -o reports
+```
+
+Options: `-m` (pick modules), `--depth`, `--max-pages`, `--rate`, `--allow-host`,
+`-c config.yaml`, `--diff old_report.json`, `--ai`.
+
 ## Status
 
-Planning phase — see `PLAN.md` for the current milestone.
+Core engine, 8 test modules, report builder and tests work against the local
+fixture. Next: DVWA and Juice Shop runs, results tables, final report, video.
+See `PLAN.md`, `docs/lab_setup.md` and `docs/methodology.md`.
 
 ## Scope and ethics
 
