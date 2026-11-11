@@ -29,7 +29,7 @@ def _fingerprint(f: dict) -> tuple:
 
 
 def diff_scans(previous_json_path: str, current_findings: list[Finding]) -> ScanDiff:
-    previous = json.loads(Path(previous_json_path).read_text())
+    previous = json.loads(Path(previous_json_path).read_text(encoding="utf-8"))
     previous_findings = previous.get("findings", [])
     previous_by_fp = {_fingerprint(f): f for f in previous_findings}
 

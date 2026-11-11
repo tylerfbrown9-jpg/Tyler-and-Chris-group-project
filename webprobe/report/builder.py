@@ -60,7 +60,7 @@ def result_to_dict(result: ScanResult) -> dict:
 def write_json_report(result: ScanResult, output_dir: str, filename: str) -> str:
     out_path = Path(output_dir) / filename
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(result_to_dict(result), indent=2))
+    out_path.write_text(json.dumps(result_to_dict(result), indent=2), encoding="utf-8")
     return str(out_path)
 
 
@@ -75,5 +75,5 @@ def write_html_report(result: ScanResult, output_dir: str, filename: str) -> str
 
     out_path = Path(output_dir) / filename
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(html)
+    out_path.write_text(html, encoding="utf-8")
     return str(out_path)

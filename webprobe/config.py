@@ -39,7 +39,7 @@ class ScanConfig:
 
     @staticmethod
     def from_file(path: str, target_override: Optional[str] = None) -> "ScanConfig":
-        data = yaml.safe_load(Path(path).read_text()) or {}
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
         if target_override:
             data["target"] = target_override
         return ScanConfig(**data)
