@@ -9,10 +9,8 @@ more reliable signal than checking where the browser ends up.
 
 from __future__ import annotations
 
-from urllib.parse import urlencode, urlsplit, parse_qsl, urlunsplit
-
 from webprobe.models import Evidence, Finding, Severity
-from webprobe.modules.base import TestModule
+from webprobe.modules.base import TestModule, submit
 
 _CANARY_HOST = "webprobe-redirect-canary.invalid"
 _PAYLOADS = [
@@ -25,21 +23,6 @@ _PAYLOADS = [
 _LIKELY_NAMES = ("redirect", "url", "next", "return", "dest", "destination", "continue", "target")
 
 
-def _submit_no_redirect(client, input_point, value: str):
-    """Like modules.base.submit, but never follows the redirect - we only
-    need to read the Location header, not actually reach it."""
-    if input_point.method == "GET":
-        base = input_point.action or input_point.url
-        parts = urlsplit(base)
-        params = dict(parse_qsl(parts.query))
-        params[input_point.name] = value
-        target = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), ""))
-        return client.get(target, allow_redirects=False)
-    else:
-        target = input_point.action or input_point.url
-        return client.post(target, data={input_point.name: value}, allow_redirects=False)
-
-
 class OpenRedirectModule(TestModule):
     name = "open_redirect"
     owasp_category = "A01:2021 - Broken Access Control"
@@ -50,7 +33,12 @@ class OpenRedirectModule(TestModule):
     def run(self, input_point):
         for payload in _PAYLOADS:
             try:
-                resp = _submit_no_redirect(self.client, input_point, payload)
+                # Read the Location header directly instead of following it;
+                # this both avoids chasing the canary host and sidesteps the
+                # scope guard's block on an out-of-scope redirect target.
+                # REVIEW-NOTE [fix 1/3]: now uses the shared submit() instead of its own copy
+                # REVIEW-NOTE [fix 1/3]: (_submit_no_redirect, removed), so it gets the whole-form fix too.
+                resp = submit(self.client, input_point, payload, allow_redirects=False)
             except Exception:
                 continue
 

@@ -53,6 +53,12 @@ class InputPoint:
     sample_value: str = ""       # original value observed, used as a baseline
     json_body: Optional[dict] = None  # for API_PARAM: the full captured JSON body,
                                        # so a module can copy it and override one field
+    # REVIEW-NOTE [fix 3]: added form_fields so the whole form travels with each field.
+    # For form fields: every (name, default value) pair a browser would send
+    # with this form, including the first submit button. Many apps (DVWA among
+    # them) ignore a submission unless the button and the other fields are
+    # present.
+    form_fields: tuple[tuple[str, str], ...] = ()
 
     @property
     def origin(self) -> str:
@@ -107,6 +113,13 @@ class PageRecord:
     forms_found: int = 0
     input_points: list[InputPoint] = field(default_factory=list)
     links_found: list[str] = field(default_factory=list)
+    # REVIEW-NOTE [fix 4]: added final_url and duplicate_of. Before, /go?next=/ (which redirects
+    # REVIEW-NOTE [fix 4]: to "/") was recorded as a second copy of the home page and tested twice.
+    final_url: str = ""          # where the request ended up after redirects
+    # Set when this URL redirected to a page that was already crawled. Only
+    # the URL's own query parameters are kept; the page content is not
+    # recorded (or tested) a second time.
+    duplicate_of: Optional[str] = None
 
 
 @dataclass

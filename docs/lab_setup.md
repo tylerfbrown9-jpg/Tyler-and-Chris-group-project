@@ -5,9 +5,13 @@ scope guard refuses any other host unless `--allow-host` is passed explicitly.
 
 ## Targets
 
+> **REVIEW-NOTE [fixes 3 and 5]:** added the DVWA-like and SPA-like rows to this table.
+
 | Target | Purpose | Start command |
 |---|---|---|
 | Built-in Flask fixture | Unit and integration tests, known ground truth | `python -m tests.vuln_app.app` (127.0.0.1:5055) |
+| DVWA-like fixture | Tests the DVWA-specific handling (login token, logout, submit buttons) without Docker | `python -m tests.vuln_app.dvwa_like` (127.0.0.1:5056) |
+| SPA-like fixture | Tests the sensitive-file check against an app that answers every path with the same page | `python -m tests.vuln_app.spa_like` (127.0.0.1:5057) |
 | DVWA | Main realistic target, three difficulty levels | `docker run --rm -p 127.0.0.1:8080:80 vulnerables/web-dvwa` |
 | OWASP Juice Shop | Second realistic target (modern SPA, harder to crawl) | `docker run --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop` |
 
@@ -27,6 +31,12 @@ login:
   data: {username: "<dvwa user>", password: "<dvwa password>", Login: "Login"}
 cookies: {security: "low"}
 ```
+
+> **REVIEW-NOTE [fix 3]:** added the paragraph below.
+
+DVWA's login form carries a hidden `user_token`; the scanner reads it from
+the login page automatically, so you don't list it in `data`. Logout links
+are skipped by default, so the authenticated session survives the crawl.
 
 Run: `python -m webprobe scan -c dvwa.yaml -u http://127.0.0.1:8080/ --rate 5`
 

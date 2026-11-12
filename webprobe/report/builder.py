@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader
 
 from webprobe.models import ScanResult, Severity
 
@@ -65,9 +65,15 @@ def write_json_report(result: ScanResult, output_dir: str, filename: str) -> str
 
 
 def write_html_report(result: ScanResult, output_dir: str, filename: str) -> str:
+    # Always escape. Findings carry attack payloads and text copied from the
+    # target (headers, Location values), so unescaped output would run that
+    # code in the browser of whoever opens the report.
+    # REVIEW-NOTE [fix 2]: changed autoescape to True. Before, select_autoescape(["html"]) did not
+    # REVIEW-NOTE [fix 2]: match the name "report.html.j2", so escaping was silently off and opening
+    # REVIEW-NOTE [fix 2]: a report ran the XSS payloads it contained.
     env = Environment(
         loader=FileSystemLoader(str(_TEMPLATE_DIR)),
-        autoescape=select_autoescape(["html"]),
+        autoescape=True,
     )
     template = env.get_template("report.html.j2")
     data = result_to_dict(result)

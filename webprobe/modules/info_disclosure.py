@@ -3,7 +3,9 @@ backup/config/VCS files, and directory listings."""
 
 from __future__ import annotations
 
+import difflib
 import re
+import uuid
 
 from webprobe.models import Evidence, Finding, InputKind, Severity
 from webprobe.modules.base import TestModule, submit
@@ -28,6 +30,22 @@ _SENSITIVE_PATHS = [
 ]
 
 
+# REVIEW-NOTE [fix 5]: added _same_page() for the sensitive-file check further down.
+def _same_page(a: str, b: str, a_path: str = "", b_path: str = "") -> bool:
+    """True if two response bodies are (near) identical - e.g. a site that
+    answers every unknown path with its home page, or a custom 404 page that
+    repeats the requested path back. Each body's own path is blanked out
+    before comparing, and content (not just length) is compared, so a small
+    real file is never mistaken for a small error page."""
+    if a_path:
+        a = a.replace(a_path, "")
+    if b_path:
+        b = b.replace(b_path, "")
+    if a == b:
+        return True
+    return difflib.SequenceMatcher(None, a[:5000], b[:5000]).ratio() >= 0.9
+
+
 class InfoDisclosureModule(TestModule):
     name = "info_disclosure"
     owasp_category = "A05:2021 - Security Misconfiguration"
@@ -35,6 +53,8 @@ class InfoDisclosureModule(TestModule):
     def __init__(self, client):
         super().__init__(client)
         self._checked_paths = False
+        # REVIEW-NOTE [fix 4]: added - remembers which hosts already got a banner finding.
+        self._banner_seen_origins: set = set()
 
     def applies_to(self, input_point) -> bool:
         return input_point.kind in (InputKind.QUERY_PARAM, InputKind.FORM_FIELD, InputKind.API_PARAM)
@@ -83,11 +103,18 @@ class InfoDisclosureModule(TestModule):
                 )]
         return []
 
+    # REVIEW-NOTE [fix 4]: added the once-per-host check. Before, the banner was reported once per
+    # REVIEW-NOTE [fix 4]: parameter (10 identical findings on the fixture).
     def _check_server_banner(self, input_point):
+        # The Server banner is a property of the host, not of each input
+        # point, so report it once per origin instead of once per parameter.
+        if input_point.origin in self._banner_seen_origins:
+            return []
         try:
             resp = self.client.get(input_point.url)
         except Exception:
             return []
+        self._banner_seen_origins.add(input_point.origin)
         server = resp.headers.get("Server", "")
         powered_by = resp.headers.get("X-Powered-By", "")
         # Flag only when a version number is present - the bare product name
@@ -118,26 +145,45 @@ class InfoDisclosureModule(TestModule):
 
         findings = []
         base = f"{input_point.origin}/"
+
+        # REVIEW-NOTE [fix 5]: added the "not found" probe and allow_redirects=False below. Before,
+        # REVIEW-NOTE [fix 5]: a redirect to a login page, or an app that answers every path with the
+        # REVIEW-NOTE [fix 5]: same page (Juice Shop), made every listed file look "exposed".
+        # Learn how this site answers a path that cannot exist. Single-page
+        # apps (Juice Shop) and some frameworks return 200 with the same page
+        # for every unknown path; a hit that looks like that page is not a file.
+        probe_path = f"webprobe-no-such-page-{uuid.uuid4().hex[:8]}"
+        try:
+            not_found = self.client.get(base + probe_path, allow_redirects=False)
+        except Exception:
+            not_found = None
+
         for path in _SENSITIVE_PATHS:
             url = base + path
             try:
-                resp = self.client.get(url)
+                # Don't follow redirects: "302 -> login page (200)" means the
+                # file is protected or missing, not exposed.
+                resp = self.client.get(url, allow_redirects=False)
             except Exception:
                 continue
-            if resp.status_code == 200 and len(resp.text) > 0:
-                findings.append(Finding(
-                    module=self.name,
-                    title=f"Sensitive file exposed: /{path}",
-                    severity=Severity.HIGH,
-                    input_point=input_point,
-                    owasp_category=self.owasp_category,
-                    description=f"'{url}' returned HTTP 200, suggesting it is publicly accessible.",
-                    remediation="Remove this file from the web root or block it at the web server config level.",
-                    evidence=[Evidence(
-                        request_summary=f"GET {url}",
-                        response_summary=f"status={resp.status_code}, length={len(resp.text)}",
-                    )],
-                    confidence="tentative",  # verify manually - some apps 200 a custom 404 page
-                    cwe="CWE-538",
-                ))
+            if resp.status_code != 200 or not resp.text:
+                continue
+            if (not_found is not None and not_found.status_code == 200
+                    and _same_page(resp.text, not_found.text, path, probe_path)):
+                continue
+            findings.append(Finding(
+                module=self.name,
+                title=f"Sensitive file exposed: /{path}",
+                severity=Severity.HIGH,
+                input_point=input_point,
+                owasp_category=self.owasp_category,
+                description=f"'{url}' returned HTTP 200, suggesting it is publicly accessible.",
+                remediation="Remove this file from the web root or block it at the web server config level.",
+                evidence=[Evidence(
+                    request_summary=f"GET {url}",
+                    response_summary=f"status={resp.status_code}, length={len(resp.text)}",
+                )],
+                confidence="tentative",  # still worth a manual look
+                cwe="CWE-538",
+            ))
         return findings

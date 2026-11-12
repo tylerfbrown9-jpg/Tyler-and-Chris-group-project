@@ -14,7 +14,7 @@ from typing import Optional
 
 import requests
 
-from webprobe.scope import ScopeGuard
+from webprobe.scope import OutOfScopeError, ScopeGuard
 
 logger = logging.getLogger("webprobe.http")
 
@@ -58,6 +58,8 @@ class HttpClient:
     ):
         self.scope = scope
         self.timeout_sec = timeout_sec
+        # REVIEW-NOTE [fix 1]: added - cap on manually followed redirects (see request() below).
+        self.max_redirects = 10
         self._limiter = RateLimiter(rate_limit_per_sec)
         self.session = requests.Session()
         self.session.headers["User-Agent"] = user_agent
@@ -81,24 +83,55 @@ class HttpClient:
             )
         )
 
-    def request(self, method: str, url: str, **kwargs) -> requests.Response:
-        """Scope-checked, rate-limited request. Raises OutOfScopeError if url
-        is not in scope (checked before anything touches the network)."""
-        self.scope.check(url)
+    # REVIEW-NOTE [fix 1]: added _send() and rewrote request(). Before, `requests` followed
+    # REVIEW-NOTE [fix 1]: redirects on its own, so an in-scope page redirecting to an outside
+    # REVIEW-NOTE [fix 1]: host made the scanner fetch that host. Now every hop is scope-checked.
+    def _send(self, method: str, url: str, request=None, **kwargs) -> requests.Response:
+        """One rate-limited, logged hop. Never follows redirects itself."""
         self._limiter.wait()
         kwargs.setdefault("timeout", self.timeout_sec)
-        kwargs.setdefault("allow_redirects", True)
         start = time.monotonic()
         try:
-            resp = self.session.request(method, url, **kwargs)
+            if request is not None:
+                resp = self.session.send(request, allow_redirects=False, **kwargs)
+            else:
+                resp = self.session.request(method, url, allow_redirects=False, **kwargs)
         except requests.RequestException as exc:
             elapsed = time.monotonic() - start
             self._record(method, url, None, elapsed, str(exc))
             logger.warning("request failed: %s %s -> %s", method, url, exc)
             raise
         elapsed = time.monotonic() - start
-        self._record(method, url, resp, elapsed, None)
-        logger.debug("%s %s -> %s (%.3fs)", method, url, resp.status_code, elapsed)
+        self._record(resp.request.method, resp.url, resp, elapsed, None)
+        logger.debug("%s %s -> %s (%.3fs)", resp.request.method, resp.url, resp.status_code, elapsed)
+        return resp
+
+    def request(self, method: str, url: str, **kwargs) -> requests.Response:
+        """Scope-checked, rate-limited request.
+
+        Redirects are followed manually (not by `requests`) so the scope
+        guard runs before each hop: an in-scope page that answers
+        "302 Location: http://other-host/" raises OutOfScopeError instead of
+        fetching the other host. Pass allow_redirects=False to read a redirect
+        response without following it (used by the open-redirect check)."""
+        self.scope.check(url)
+        follow = kwargs.pop("allow_redirects", True)
+        resp = self._send(method, url, **kwargs)
+
+        hops = 0
+        while follow and resp.is_redirect and resp.next is not None:
+            if hops >= self.max_redirects:
+                logger.warning("too many redirects starting from %s", url)
+                break
+            next_url = resp.next.url
+            try:
+                self.scope.check(next_url)
+            except OutOfScopeError as exc:
+                self._record("GET", next_url, None, 0.0, f"redirect blocked: {exc}")
+                logger.warning("blocked out-of-scope redirect to %s", next_url)
+                raise
+            resp = self._send(resp.next.method, next_url, request=resp.next)
+            hops += 1
         return resp
 
     def get(self, url: str, **kwargs) -> requests.Response:

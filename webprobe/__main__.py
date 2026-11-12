@@ -32,6 +32,10 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--rate", type=float, default=5.0, help="max requests per second (default: 5)")
     scan.add_argument("--allow-host", action="append", default=[],
                        help="additional host to allow (repeatable). Default scope is localhost/127.0.0.1 only.")
+    # REVIEW-NOTE [fix 3]: added the --exclude option.
+    scan.add_argument("--exclude", action="append", default=[],
+                       help="extra URL regex to never visit or submit (repeatable). "
+                            "Logout links are always excluded.")
     scan.add_argument("--ai", action="store_true", help="run optional AI triage on findings (needs ANTHROPIC_API_KEY)")
     scan.add_argument("--render-js", action="store_true",
                        help="crawl with a headless browser instead of raw HTML - needed for JS-heavy/SPA targets "
@@ -62,6 +66,9 @@ def _run_scan(args) -> int:
 
     if args.allow_host:
         config.allowed_hosts = list(set(config.allowed_hosts) | set(args.allow_host))
+    # REVIEW-NOTE [fix 3]: added - feeds --exclude into the config.
+    if args.exclude:
+        config.exclude = list(config.exclude) + args.exclude
     config.modules = args.modules.split(",")
     config.depth = args.depth
     config.max_pages = args.max_pages
