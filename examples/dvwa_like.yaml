@@ -1,0 +1,7 @@
+# REVIEW-NOTE [fix 3]: whole file added - ready-made config for the DVWA-like practice app.
+# Config for scanning the DVWA-like practice app (python -m tests.vuln_app.dvwa_like).
+# The hidden user_token on the login form is read automatically.
+target: http://127.0.0.1:5056/index.php
+login:
+  url: http://127.0.0.1:5056/login.php
+  data: {username: admin, password: password, Login: Login}

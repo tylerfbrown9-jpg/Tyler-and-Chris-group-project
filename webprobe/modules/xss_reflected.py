@@ -39,7 +39,13 @@ class ReflectedXssModule(TestModule):
             marker = f"{XSS_MARKER_PREFIX}{uuid.uuid4().hex[:8]}"
             payload = template.format(marker=marker)
             try:
-                resp = submit(self.client, input_point, payload)
+                # Don't follow redirects: reflected XSS is an echo in the
+                # immediate response. A payload that only appears after a
+                # redirect to a display page is persisted, not reflected, and
+                # is the stored-XSS module's job.
+                # REVIEW-NOTE [fix 4]: added allow_redirects=False. Following the redirect made this
+                # REVIEW-NOTE [fix 4]: module and xss_stored both report the same stored-XSS field.
+                resp = submit(self.client, input_point, payload, allow_redirects=False)
             except Exception:
                 continue
 

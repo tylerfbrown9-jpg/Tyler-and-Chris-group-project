@@ -1,15 +1,15 @@
 {
   "target": "http://127.0.0.1:5055/",
-  "started_at": "2026-11-11T23:56:50.333300+00:00",
-  "finished_at": "2026-11-11T23:57:01.062080+00:00",
-  "requests_made": 121,
+  "started_at": "2026-11-12T00:29:11.729672+00:00",
+  "finished_at": "2026-11-12T00:29:19.382673+00:00",
+  "requests_made": 140,
   "pages_crawled": 5,
   "severity_counts": {
     "INFO": 0,
-    "LOW": 23,
-    "MEDIUM": 13,
+    "LOW": 9,
+    "MEDIUM": 11,
     "HIGH": 2,
-    "CRITICAL": 2
+    "CRITICAL": 3
   },
   "findings": [
     {
@@ -23,17 +23,42 @@
       "cwe": "CWE-89",
       "ai_explanation": null,
       "input_point": {
-        "url": "http://127.0.0.1:5055/search?q=alice",
-        "kind": "query_param",
+        "url": "http://127.0.0.1:5055/",
+        "kind": "form_field",
         "name": "q",
         "method": "GET",
-        "action": null
+        "action": "http://127.0.0.1:5055/search"
       },
       "evidence": [
         {
-          "request_summary": "GET http://127.0.0.1:5055/search?q=alice [query_param=q]",
+          "request_summary": "GET http://127.0.0.1:5055/search [form_field=q]",
           "response_summary": "database error signature matched: /sqlite3\\.OperationalError/",
           "payload": "'"
+        }
+      ]
+    },
+    {
+      "module": "xss_stored",
+      "title": "Stored XSS via 'comment'",
+      "severity": "CRITICAL",
+      "owasp_category": "A03:2021 - Injection",
+      "description": "A payload submitted through 'comment' was stored server-side and reappeared unescaped on a later, independent request to http://127.0.0.1:5055/comments. Any other user who views that page would execute the injected script.",
+      "remediation": "Encode user-supplied content at render time (not just at submission time), using a templating engine with autoescaping. Consider sanitizing stored HTML with an allowlist-based library if rich text must be preserved.",
+      "confidence": "confirmed",
+      "cwe": "CWE-79",
+      "ai_explanation": null,
+      "input_point": {
+        "url": "http://127.0.0.1:5055/",
+        "kind": "form_field",
+        "name": "comment",
+        "method": "POST",
+        "action": "http://127.0.0.1:5055/comment"
+      },
+      "evidence": [
+        {
+          "request_summary": "POST http://127.0.0.1:5055/comment [form_field=comment]",
+          "response_summary": "payload persisted and reflected unescaped on GET http://127.0.0.1:5055/comments",
+          "payload": "<script>/*wp_xss_73ec22e1*/</script>"
         }
       ]
     },
@@ -63,31 +88,6 @@
       ]
     },
     {
-      "module": "csrf",
-      "title": "Possible CSRF: no anti-CSRF token on form at /comment",
-      "severity": "HIGH",
-      "owasp_category": "A01:2021 - Broken Access Control",
-      "description": "The state-changing form submitting to /comment has no field that looks like a CSRF token, and no session cookie carries a SameSite=Strict/Lax attribute. A malicious site could submit this form on a logged-in victim's behalf.",
-      "remediation": "Add a per-session (or per-request) anti-CSRF token to every state-changing form and verify it server-side, and/or set SameSite=Lax or Strict on the session cookie.",
-      "confidence": "tentative",
-      "cwe": "CWE-352",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/",
-        "kind": "form_field",
-        "name": "comment",
-        "method": "POST",
-        "action": "/comment"
-      },
-      "evidence": [
-        {
-          "request_summary": "POST /comment [form_field=comment]",
-          "response_summary": "no csrf/token/nonce field found in form HTML; no SameSite cookie",
-          "payload": null
-        }
-      ]
-    },
-    {
       "module": "xss_reflected",
       "title": "Reflected XSS in 'q'",
       "severity": "HIGH",
@@ -98,17 +98,67 @@
       "cwe": "CWE-79",
       "ai_explanation": null,
       "input_point": {
-        "url": "http://127.0.0.1:5055/search?q=alice",
-        "kind": "query_param",
+        "url": "http://127.0.0.1:5055/",
+        "kind": "form_field",
         "name": "q",
         "method": "GET",
-        "action": null
+        "action": "http://127.0.0.1:5055/search"
       },
       "evidence": [
         {
-          "request_summary": "GET http://127.0.0.1:5055/search?q=alice [query_param=q]",
+          "request_summary": "GET http://127.0.0.1:5055/search [form_field=q]",
           "response_summary": "payload found unescaped in response (status=200)",
-          "payload": "<script>/*wp_xss_da395ca7*/</script>"
+          "payload": "<script>/*wp_xss_27d8251c*/</script>"
+        }
+      ]
+    },
+    {
+      "module": "csrf",
+      "title": "Possible CSRF: no anti-CSRF token on form at http://127.0.0.1:5055/comment",
+      "severity": "HIGH",
+      "owasp_category": "A01:2021 - Broken Access Control",
+      "description": "The state-changing form submitting to http://127.0.0.1:5055/comment has no field that looks like a CSRF token, and no session cookie carries a SameSite=Strict/Lax attribute. A malicious site could submit this form on a logged-in victim's behalf.",
+      "remediation": "Add a per-session (or per-request) anti-CSRF token to every state-changing form and verify it server-side, and/or set SameSite=Lax or Strict on the session cookie.",
+      "confidence": "tentative",
+      "cwe": "CWE-352",
+      "ai_explanation": null,
+      "input_point": {
+        "url": "http://127.0.0.1:5055/",
+        "kind": "form_field",
+        "name": "comment",
+        "method": "POST",
+        "action": "http://127.0.0.1:5055/comment"
+      },
+      "evidence": [
+        {
+          "request_summary": "POST http://127.0.0.1:5055/comment [form_field=comment]",
+          "response_summary": "no csrf/token/nonce field found in form HTML; no SameSite cookie",
+          "payload": null
+        }
+      ]
+    },
+    {
+      "module": "info_disclosure",
+      "title": "Verbose error output triggered via 'q'",
+      "severity": "MEDIUM",
+      "owasp_category": "A05:2021 - Security Misconfiguration",
+      "description": "An unusual value in this input point triggered a stack trace or interpreter error message in the response, revealing internal implementation details.",
+      "remediation": "Disable debug/verbose error output in production and return generic error pages; log full details server-side only.",
+      "confidence": "firm",
+      "cwe": "CWE-209",
+      "ai_explanation": null,
+      "input_point": {
+        "url": "http://127.0.0.1:5055/",
+        "kind": "form_field",
+        "name": "q",
+        "method": "GET",
+        "action": "http://127.0.0.1:5055/search"
+      },
+      "evidence": [
+        {
+          "request_summary": "GET http://127.0.0.1:5055/search [form_field=q]",
+          "response_summary": "matched pattern /\\b\\w+(?:\\.\\w+)*(?:Error|Exception):/",
+          "payload": "wp_probe_'\"_%s_<>"
         }
       ]
     },
@@ -159,31 +209,6 @@
           "request_summary": "GET http://127.0.0.1:5055/",
           "response_summary": "status=200, headers missing X-Frame-Options",
           "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Verbose error output triggered via 'q'",
-      "severity": "MEDIUM",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "An unusual value in this input point triggered a stack trace or interpreter error message in the response, revealing internal implementation details.",
-      "remediation": "Disable debug/verbose error output in production and return generic error pages; log full details server-side only.",
-      "confidence": "firm",
-      "cwe": "CWE-209",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/search?q=alice",
-        "kind": "query_param",
-        "name": "q",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/search?q=alice [query_param=q]",
-          "response_summary": "matched pattern /\\b\\w+(?:\\.\\w+)*(?:Error|Exception):/",
-          "payload": "wp_probe_'\"_%s_<>"
         }
       ]
     },
@@ -259,56 +284,6 @@
           "request_summary": "GET http://127.0.0.1:5055/go?next=/ [query_param=next]",
           "response_summary": "302 Location: https://webprobe-redirect-canary.invalid/",
           "payload": "https://webprobe-redirect-canary.invalid/"
-        }
-      ]
-    },
-    {
-      "module": "headers",
-      "title": "Missing Content-Security-Policy header",
-      "severity": "MEDIUM",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response for http://127.0.0.1:5055/go?next=/ did not include a 'Content-Security-Policy' header.",
-      "remediation": "Set a Content-Security-Policy header restricting script/style/frame sources to reduce the impact of any injection flaw.",
-      "confidence": "confirmed",
-      "cwe": "CWE-16",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "status=200, headers missing Content-Security-Policy",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "headers",
-      "title": "Missing X-Frame-Options header",
-      "severity": "MEDIUM",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response for http://127.0.0.1:5055/go?next=/ did not include a 'X-Frame-Options' header.",
-      "remediation": "Set 'X-Frame-Options: DENY' or 'SAMEORIGIN' (or an equivalent frame-ancestors CSP directive) to prevent clickjacking.",
-      "confidence": "confirmed",
-      "cwe": "CWE-16",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "status=200, headers missing X-Frame-Options",
-          "payload": null
         }
       ]
     },
@@ -452,32 +427,7 @@
         "kind": "form_field",
         "name": "q",
         "method": "GET",
-        "action": "/search"
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/",
-        "kind": "form_field",
-        "name": "comment",
-        "method": "POST",
-        "action": "/comment"
+        "action": "http://127.0.0.1:5055/search"
       },
       "evidence": [
         {
@@ -538,56 +488,6 @@
       ]
     },
     {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/search?q=alice",
-        "kind": "query_param",
-        "name": "q",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/search?q=alice",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
       "module": "headers",
       "title": "Missing X-Content-Type-Options header",
       "severity": "LOW",
@@ -633,181 +533,6 @@
         {
           "request_summary": "GET http://127.0.0.1:5055/search?q=alice",
           "response_summary": "status=200, headers missing Strict-Transport-Security",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/search?q=alice",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/search?q=alice",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "query_param",
-        "name": "next",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "form_field",
-        "name": "q",
-        "method": "GET",
-        "action": "/search"
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "form_field",
-        "name": "comment",
-        "method": "POST",
-        "action": "/comment"
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "headers",
-      "title": "Missing X-Content-Type-Options header",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response for http://127.0.0.1:5055/go?next=/ did not include a 'X-Content-Type-Options' header.",
-      "remediation": "Set 'X-Content-Type-Options: nosniff' to stop browsers from MIME-sniffing responses away from the declared content type.",
-      "confidence": "confirmed",
-      "cwe": "CWE-16",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "status=200, headers missing X-Content-Type-Options",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "headers",
-      "title": "Missing Strict-Transport-Security header",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response for http://127.0.0.1:5055/go?next=/ did not include a 'Strict-Transport-Security' header.",
-      "remediation": "Set 'Strict-Transport-Security' once the app is served over HTTPS, to prevent protocol-downgrade attacks.",
-      "confidence": "confirmed",
-      "cwe": "CWE-16",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "status=200, headers missing Strict-Transport-Security",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/go?next=/",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/go?next=/",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
           "payload": null
         }
       ]
@@ -863,81 +588,6 @@
       ]
     },
     {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/set-cookie",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/set-cookie",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/spa",
-        "kind": "form_field",
-        "name": "message",
-        "method": "GET",
-        "action": "http://127.0.0.1:5055/spa"
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/spa",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/spa",
-        "kind": "query_param",
-        "name": "user",
-        "method": "GET",
-        "action": "http://127.0.0.1:5055/api/profile?user=alice"
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/spa",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
-          "payload": null
-        }
-      ]
-    },
-    {
       "module": "headers",
       "title": "Missing X-Content-Type-Options header",
       "severity": "LOW",
@@ -983,31 +633,6 @@
         {
           "request_summary": "GET http://127.0.0.1:5055/spa",
           "response_summary": "status=200, headers missing Strict-Transport-Security",
-          "payload": null
-        }
-      ]
-    },
-    {
-      "module": "info_disclosure",
-      "title": "Server banner discloses software version",
-      "severity": "LOW",
-      "owasp_category": "A05:2021 - Security Misconfiguration",
-      "description": "The response advertises a versioned software banner: 'Werkzeug/3.1.9 Python/3.13.18'.",
-      "remediation": "Suppress or generalize the Server/X-Powered-By headers at the web server/framework level.",
-      "confidence": "confirmed",
-      "cwe": "CWE-200",
-      "ai_explanation": null,
-      "input_point": {
-        "url": "http://127.0.0.1:5055/spa",
-        "kind": "query_param",
-        "name": "__page__",
-        "method": "GET",
-        "action": null
-      },
-      "evidence": [
-        {
-          "request_summary": "GET http://127.0.0.1:5055/spa",
-          "response_summary": "Server='Werkzeug/3.1.9 Python/3.13.18' X-Powered-By=''",
           "payload": null
         }
       ]

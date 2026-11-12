@@ -44,6 +44,8 @@ completely invisible to the plain crawler. See `tests/test_js_crawler.py`.
 
 ## Modules
 
+> **REVIEW-NOTE [fixes 4 and 5]:** the info_disclosure row in this table was updated.
+
 | Module | OWASP 2021 | Detection logic | Known false-positive or miss causes |
 |---|---|---|---|
 | headers | A05 | Checks CSP, X-Content-Type-Options, X-Frame-Options, HSTS on every page | HSTS is meaningless over plain HTTP, so lab results will always flag it |
@@ -53,7 +55,7 @@ completely invisible to the plain crawler. See `tests/test_js_crawler.py`.
 | sqli | A03 | Error signatures; boolean true/false/baseline length comparison (GET only); time-based 2s delay | Boolean check fooled by pages with dynamic content; time-based sensitive to server load |
 | csrf | A01 | POST form with no token-like field and no SameSite cookie | Name-pattern heuristic, so confidence is "tentative" |
 | open_redirect | A01 | URL-like parameter names; reads the Location header without following it | Only tests parameters with names like next, url, redirect |
-| info_disclosure | A05 | Error trigger value, versioned Server banner, short list of sensitive paths | Sensitive path hits are "tentative" because some apps return 200 for every path |
+| info_disclosure | A05 | Error trigger value, versioned Server banner (once per host), short list of sensitive paths compared against the site's own not-found page, without following redirects | Sensitive path hits stay "tentative"; a custom error page that differs a lot from the probe page can still slip through |
 
 ## Design decisions worth citing in the report
 
@@ -62,7 +64,21 @@ completely invisible to the plain crawler. See `tests/test_js_crawler.py`.
 - **Boolean SQLi limited to GET.** Against an append-only POST handler, response length grows on every request, so a length comparison reports injection that does not exist. Found the same way.
 - **Open redirect reads headers only.** It never follows the redirect to the canary `.invalid` host.
 - **Reflected XSS requires an HTML content-type.** A payload matching byte-for-byte inside a JSON API response doesn't execute in a browser the way it would in an HTML page. Found while testing `--render-js` against the fixture's `/api/profile` endpoint, which honestly echoes the input back as JSON - without this check that was reported as exploitable XSS, which it isn't.
-- **Overlap.** A POST form that redirects to the page showing the stored value is reported by both xss_reflected and xss_stored, because the client follows the redirect. Treat as one root cause when counting results.
+
+> **REVIEW-NOTE [fix 4]:** the Overlap bullet below was rewritten (it used to say both XSS modules fire on a redirecting form).
+
+- **Overlap.** The reflected-XSS check reads the immediate response without following redirects, so a POST form that redirects to the page showing the stored value is reported as stored XSS only. A form that shows the stored value *inline in the same response* (DVWA's guestbook) is reported by both modules, correctly - the value is both stored and reflected.
+
+## Handling real targets (DVWA and similar)
+
+> **REVIEW-NOTE [fixes 1, 3, 4, 5]:** this whole section was added.
+
+- **Whole-form submission.** Each injection sends the complete form a browser would - every field plus the first submit button and any hidden token - overriding only the field under test. Many apps (DVWA's SQLi and guestbook pages among them) ignore a submission that is missing its button or token, so sending the field alone would make real vulnerabilities look absent. The *first* submit button only: DVWA's guestbook has a second "Clear Guestbook" button that wipes every entry.
+- **Authenticated crawl.** `login` in the config pre-reads the login form and carries its hidden fields (e.g. DVWA's `user_token`) into the POST, so token-protected logins succeed.
+- **Logout avoidance.** Logout/sign-out URLs are never visited or submitted (`DEFAULT_EXCLUDE`); visiting one mid-crawl would end the session and make every later request see only the login page. Add more patterns with `--exclude`.
+- **Scope on redirects.** Redirects are followed manually, scope-checked before each hop, so an in-scope page that 302s to an external host cannot pull the scanner off-scope. The open-redirect check reads the `Location` header without following it.
+- **Sensitive files.** Each listed path is requested without following redirects (a redirect to a login page means "protected", not "exposed") and compared with the site's answer for a path that cannot exist, so apps that return the same page for every path (Juice Shop) don't produce a hit for every file.
+- **De-duplication.** Findings are keyed on the actual request (module, target path, parameter, method, title), so a parameter reachable by several routes (a search form and a direct link, say) is reported once, while genuinely distinct issues are kept.
 
 ## Known limitations
 

@@ -24,16 +24,31 @@ python -m tests.vuln_app.app          # local test fixture on 127.0.0.1:5055
 python -m webprobe scan -u http://127.0.0.1:5055/ --rate 20 -o reports
 ```
 
+> **REVIEW-NOTE [fix 3]:** added `--exclude` to this list, and the practice-app section below.
+
 Options: `-m` (pick modules), `--depth`, `--max-pages`, `--rate`, `--allow-host`,
-`-c config.yaml`, `--diff old_report.json`, `--ai`, `--render-js` (JS-heavy/SPA targets,
+`--exclude`, `-c config.yaml`, `--diff old_report.json`, `--ai`, `--render-js` (JS-heavy/SPA targets,
 needs `pip install playwright && playwright install chromium`).
+
+Two more practice apps test behaviour that DVWA and Juice Shop need, without Docker:
+one copies DVWA's quirks (login token, logout link, submit buttons), the other answers
+every path with the same page, like a single-page app.
+
+```bash
+python -m tests.vuln_app.dvwa_like     # 127.0.0.1:5056
+python -m webprobe scan -c examples/dvwa_like.yaml -u http://127.0.0.1:5056/index.php
+python -m tests.vuln_app.spa_like      # 127.0.0.1:5057
+```
 
 ## Status
 
+> **REVIEW-NOTE [fixes 1-6]:** the status paragraph below was updated. Full list of what was added: `docs/REVIEW_NOTES.md`.
+
 Core engine, 8 test modules, a JS-rendering crawl mode for SPA targets, report
-builder and tests work against the local fixture. Next: DVWA and Juice Shop
-runs, results tables, final report, video. See `PLAN.md`, `docs/lab_setup.md`
-and `docs/methodology.md`.
+builder and tests work against the local practice apps, including DVWA-shaped
+and single-page-app-shaped ones. Next: real DVWA and Juice Shop runs, results
+tables, final report, video. See `PLAN.md`, `docs/lab_setup.md` and
+`docs/methodology.md`.
 
 ## Scope and ethics
 

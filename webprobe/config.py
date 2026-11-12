@@ -10,6 +10,15 @@ import yaml
 
 DEFAULT_ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
+# REVIEW-NOTE [fix 3]: added DEFAULT_EXCLUDE. Before, the crawler followed DVWA's Logout link and
+# REVIEW-NOTE [fix 3]: ended its own session, so every later test request only saw the login page.
+# URLs the crawler never visits and forms it never submits (regular
+# expressions, matched case-insensitively against the full URL). Visiting a
+# logout link mid-crawl ends the authenticated session, so every later test
+# request would only see the login page. Always applied; patterns from the
+# config file or --exclude are added on top.
+DEFAULT_EXCLUDE = [r"log[-_]?out", r"log[-_]?off", r"sign[-_]?out"]
+
 DEFAULT_RISKY_HEADERS_MISSING = [
     "Content-Security-Policy",
     "X-Content-Type-Options",
@@ -32,11 +41,15 @@ class ScanConfig:
     rate_limit_per_sec: float = 5.0
     timeout_sec: float = 8.0
     output_dir: str = "reports"
-    login: Optional[dict] = None   # {"url": ..., "data": {...}} for authenticated crawl
+    # {"url": ..., "data": {...}} for an authenticated crawl. Hidden fields on
+    # the login form (e.g. an anti-CSRF token) are picked up automatically.
+    login: Optional[dict] = None
     user_agent: str = "WebProbe/0.1 (IT359 coursework; authorized lab testing only)"
     ai_triage: bool = False
     cookies: Optional[dict] = None  # static cookies to send with every request
     render_js: bool = False        # use headless-browser crawling for JS-heavy/SPA targets
+    # REVIEW-NOTE [fix 3]: added `exclude` (and the login comment above) for logout-safe, token-aware crawling.
+    exclude: list[str] = field(default_factory=list)  # extra URL patterns to skip (see DEFAULT_EXCLUDE)
 
     @staticmethod
     def from_file(path: str, target_override: Optional[str] = None) -> "ScanConfig":

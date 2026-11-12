@@ -30,11 +30,19 @@ class TestModule(ABC):
         return True
 
 
-def submit(client: HttpClient, input_point: InputPoint, value: str):
+# REVIEW-NOTE [fix 3]: changed submit() to send the whole form (form_fields). Before, it sent ONLY
+# REVIEW-NOTE [fix 3]: the field under test, and DVWA ignores that - it needs the Submit button and
+# REVIEW-NOTE [fix 3]: the other fields. **kwargs is new so modules can pass allow_redirects=False.
+def submit(client: HttpClient, input_point: InputPoint, value: str, **kwargs):
     """Send `value` through the given input point and return the response.
 
     Shared by every module so each one doesn't re-implement GET-vs-POST
-    submission logic.
+    submission logic. The rest of the form's fields (captured at crawl time
+    in `input_point.form_fields`, including the submit button and any hidden
+    anti-CSRF token) are sent alongside the injected one, with only
+    `input_point.name` overridden. Many apps ignore a submission that is
+    missing its button or token, so sending the field on its own would make
+    a real vulnerability look absent.
     """
     if input_point.kind == InputKind.API_PARAM:
         # JSON body field captured from an XHR/fetch call: copy the original
@@ -42,23 +50,24 @@ def submit(client: HttpClient, input_point: InputPoint, value: str):
         body = dict(input_point.json_body or {})
         body[input_point.name] = value
         target = input_point.action or input_point.url
-        return client.post(target, json=body)
+        return client.post(target, json=body, **kwargs)
 
+    from urllib.parse import urlsplit, parse_qsl, urlencode, urlunsplit
+
+    # Baseline = every field the form submits by default; fall back to just
+    # this field for a bare query parameter that isn't part of a form.
+    fields = dict(input_point.form_fields) if input_point.form_fields else {}
+    fields[input_point.name] = value
+
+    # action, when set, is the real request target (e.g. a form's action or
+    # an API endpoint captured from an XHR call) - distinct from url, which
+    # is just the page it was found on. Falls back to url for the plain-crawl
+    # case where the query param IS part of that page's own address.
+    target = input_point.action or input_point.url
     if input_point.method == "GET":
-        from urllib.parse import urlsplit, parse_qsl, urlencode, urlunsplit
-
-        # action, when set, is the real request target (e.g. an API
-        # endpoint captured from an XHR call) - distinct from url, which
-        # is just the page that triggered it. Falls back to url for the
-        # plain-crawl case where the query param IS part of that page's
-        # own address.
-        base = input_point.action or input_point.url
-        parts = urlsplit(base)
+        parts = urlsplit(target)
         params = dict(parse_qsl(parts.query))
-        params[input_point.name] = value
-        new_query = urlencode(params)
-        target = urlunsplit((parts.scheme, parts.netloc, parts.path, new_query, ""))
-        return client.get(target)
-    else:
-        target = input_point.action or input_point.url
-        return client.post(target, data={input_point.name: value})
+        params.update(fields)
+        target = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), ""))
+        return client.get(target, **kwargs)
+    return client.post(target, data=fields, **kwargs)
